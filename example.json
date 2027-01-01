@@ -1,0 +1,16 @@
+{
+ "name": "Synthetic broken flow",
+ "nodes": [
+  {"id":"demo-start","name":"Manual Start","type":"n8n-nodes-base.manualTrigger","typeVersion":1,"position":[0,0],"parameters":{}},
+  {"id":"demo-extract","name":"Extract Fields","type":"n8n-nodes-base.set","typeVersion":3.4,"position":[240,0],"parameters":{"assignments":{"assignments":[{"name":"label","value":"={{ $('Manual Start').first().json.label }}"}]}}},
+  {"id":"demo-review","name":"Send Preview","type":"n8n-nodes-base.set","typeVersion":3.4,"position":[480,0],"parameters":{"assignments":{"assignments":[{"name":"label","value":"={{ $('Old Extract Name').first().json.label }}"},{"name":"good","value":"={{ $('Extract Fields').first().json.label }}"}]}}},
+  {"id":"demo-disabled","name":"Disabled Step","type":"n8n-nodes-base.noOp","typeVersion":1,"position":[240,240],"disabled":true,"parameters":{}},
+  {"id":"demo-code","name":"Review Code","type":"n8n-nodes-base.code","typeVersion":2,"position":[720,0],"parameters":{"jsCode":"const row = $('Disabled Step').first(); return [{json:{}}];"}}
+ ],
+ "connections":{
+  "Manual Start":{"main":[[{"node":"Extract Fields","type":"main","index":0}]]},
+  "Extract Fields":{"main":[[{"node":"Send Preview","type":"main","index":0},{"node":"Removed Node","type":"main","index":0}]]},
+  "Send Preview":{"main":[[{"node":"Review Code","type":"main","index":0}]]}
+ },
+ "active":false,"settings":{}
+}

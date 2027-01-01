@@ -1,0 +1,156 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="description" content="Local n8n workflow preflight: broken connections, named references, and node rename impact. No API key or execution.">
+<title>Workflow Doctor • n8n preflight</title>
+<style>
+:root{color-scheme:dark;--bg:#131522;--panel:#1d2031;--ink:#f3f4f9;--muted:#bbc0d5;--border:#3a4057;--accent:#ffb79c;--violet:#cdc0fc;--good:#aeedc8;--bad:#ffb1b1}*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--ink)}header,main,footer{max-width:1180px;margin:auto;padding:0 24px}header{padding-top:28px;display:flex;justify-content:space-between;align-items:center;gap:12px}.brand{font-weight:800;letter-spacing:.09em;color:var(--accent);font-size:.86rem}.badge{border:1px solid var(--border);border-radius:30px;padding:5px 10px;color:var(--muted);font-size:.78rem}.hero{max-width:780px;padding:35px 0 23px}h1{font-size:clamp(2rem,5.1vw,3.5rem);letter-spacing:-.05em;line-height:1.05;margin:5px 0 12px}h2{font-size:1.15rem;margin:0 0 6px}h3{font-size:1rem;margin:0}p{margin:6px 0}.muted{color:var(--muted)}.small{font-size:.83rem}.accent{color:var(--accent)}.good{color:var(--good)}.bad{color:var(--bad)}.grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:16px}.panel,.metric{border:1px solid var(--border);border-radius:16px;background:var(--panel);padding:19px;min-width:0}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}.metric{padding:13px}.metric span{display:block;color:var(--muted);font-size:.78rem}.metric strong{display:block;font-size:clamp(1.15rem,2.8vw,1.75rem);font-variant-numeric:tabular-nums}.row,.actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.row{justify-content:space-between}button,input,textarea,select{font:inherit;color:var(--ink);background:#11131f;border:1px solid var(--border);border-radius:10px}button{padding:9px 12px;cursor:pointer;font-weight:650}button.primary{background:var(--accent);color:#2c1e16;border-color:var(--accent)}button:hover{border-color:var(--accent)}button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--violet);outline-offset:2px}button:disabled{opacity:.48;cursor:not-allowed}textarea{width:100%;display:block;min-height:270px;padding:12px;margin:11px 0;resize:vertical;font:.85rem/1.55 ui-monospace,monospace;overflow-wrap:anywhere}select,input[type=text]{padding:10px;width:100%;min-width:0}.issue{border-top:1px solid var(--border);padding:13px 0}.issue:first-child{border-top:0}.tag{border:1px solid var(--border);border-radius:30px;padding:3px 8px;font-size:.76rem;white-space:nowrap}.issue h3{overflow-wrap:anywhere}.issueList{max-height:470px;overflow:auto}.nodes{font:.8rem/1.5 ui-monospace,monospace;color:var(--violet);overflow-wrap:anywhere}.error{color:var(--bad);min-height:1.4em}.notice{background:#151826;border:1px solid var(--border);padding:11px;border-radius:11px;margin-top:12px;color:var(--muted);font-size:.83rem}.rename{margin-top:16px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.fields label{font-size:.84rem;color:var(--muted);min-width:0}.fields select,.fields input{margin-top:5px}.impact{border:1px solid var(--border);border-radius:12px;margin:12px 0 0;padding:14px;overflow-wrap:anywhere}footer{padding-top:28px;padding-bottom:35px;color:var(--muted);font-size:.82rem}@media(max-width:740px){header,main,footer{padding-left:15px;padding-right:15px}.hero{padding-top:26px}.grid{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:15px}.fields{grid-template-columns:1fr}.badge{max-width:44%;text-align:right}button{min-height:44px}.issueList{max-height:none}textarea{min-height:210px}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style></head><body>
+<header><span class="brand">◈ WORKFLOW DOCTOR</span><span class="badge">N8N EXPORT PREFLIGHT · LOCAL</span></header>
+<main><section class="hero"><p class="small accent">OPEN-SOURCE WORKFLOW QUALITY TOOL</p><h1>Check the wiring.<br>Before the workflow breaks.</h1><p class="muted">Inspect one n8n JSON export, find broken connection targets and stale named-reference patterns, then preview the impact of renaming a node. No workflow execution or automatic editing.</p></section>
+<section class="metrics" aria-label="Workflow metrics"><div class="metric"><span>Nodes</span><strong id="nodes">0</strong></div><div class="metric"><span>Connection entries</span><strong id="links">0</strong></div><div class="metric"><span>Structural blockers</span><strong class="bad" id="block">0</strong></div><div class="metric"><span>Review signals</span><strong class="accent" id="review">0</strong></div></section>
+<div class="grid"><section class="panel"><div class="row"><h2><label for="input">Workflow export</label></h2><div class="actions"><button id="demo">Example</button><button id="clear">Clear</button></div></div><p class="muted small">Paste or load a single JSON export (up to 2 MiB).</p><textarea id="input" spellcheck="false" placeholder="Paste workflow JSON…"></textarea><div class="actions"><button class="primary" id="run">Run preflight</button><button id="load">Load JSON</button><input id="file" type="file" accept=".json,application/json" hidden></div><p class="error small" id="error" role="alert"></p><div class="notice">Your original export may contain secrets and pinned data. Everything stays in the current tab. Don't upload real exports into public tickets.</div></section>
+<section class="panel"><div class="row"><h2>Findings</h2><label class="small muted"><input type="checkbox" id="showNames"> Show names locally</label></div><p class="muted small" id="state" role="status">Run the preflight to see findings.</p><label class="small muted" for="filter">Filter findings</label><select id="filter"><option value="all">All findings</option><option value="block">Structural blockers</option><option value="review">Review signals</option></select><div id="issues" class="issueList"></div><div class="actions"><button id="copy" disabled>Copy report</button><button id="download" disabled>Download .md</button></div><p class="muted small" id="copyState" role="status"></p><div class="notice">A structural blocker is a problem in the export's basic shape. A review signal is heuristic; it may be intentional. Node positions are one-based export order. Exported reports exclude original labels and parameters.</div></section></div>
+<section class="panel rename"><div class="row"><h2>Rename impact preview</h2><span class="tag muted">Read-only simulation</span></div><p class="muted small">Select a node and type a proposed name. See resolved connection entries and literal-reference patterns that may need attention. No JSON is changed.</p><div class="fields"><label for="nodeSelect">Node<select id="nodeSelect" disabled><option value="">Run preflight first</option></select></label><label for="newName">Proposed name<input id="newName" type="text" maxlength="256" placeholder="New node name" disabled></label></div><div class="actions" style="margin-top:12px"><button id="rename" disabled>Preview rename</button><button id="forgetRename" disabled>Clear preview</button></div><div id="impact" class="impact muted" role="status">Run a preflight to populate nodes.</div></section></main>
+<footer>Workflow Doctor · Independent original project by Akash Das · MIT license. Not affiliated with n8n. No expression execution, node-schema verification, credential testing, import or deployment. Dynamic code, escaped names, branch execution and provider-specific requirements need manual checks.</footer>
+<script type="module">
+const MAX_BYTES=2*1024*1024;
+const MAX_NODES=1000, MAX_LINKS=10000, MAX_VALUES=100000, MAX_REFS=5000;
+const isObj=x=>!!x&&typeof x==="object"&&!Array.isArray(x);
+const own=(o,k)=>isObj(o)&&Object.hasOwn(o,k)?o[k]:undefined;
+const nameOK=s=>typeof s==="string"&&s.trim().length>0;
+// Patterns only; quoted/commented strings may match, and dynamic or escaped names are not resolved.
+// The contemporary $("name") form and two legacy literal forms are covered.
+function extractReferences(value){
+ const re=/\$\s*\(\s*(['"])([^'"\\\r\n]+)\1\s*\)|\$node\s*\[\s*(['"])([^'"\\\r\n]+)\3\s*\]|\$items\s*\(\s*(['"])([^'"\\\r\n]+)\5\s*(?=[,)])/g;
+ const refs=[];for(const m of value.matchAll(re))refs.push(m[2]??m[4]??m[6]);
+ const candidates=(value.match(/\$\s*\(|\$node\s*\[|\$items\s*\(/g)||[]).length;
+ return {refs,unresolved:Math.max(0,candidates-refs.length)};
+}
+function parseWorkflow(text){
+ if(typeof text!=="string")throw TypeError("Workflow must be JSON text.");
+ if(new TextEncoder().encode(text).length>MAX_BYTES)throw RangeError("Use a workflow up to 2 MiB.");
+ let w;try{w=JSON.parse(text.replace(/^\uFEFF/,""));}catch{throw Error("Invalid JSON. Export a single n8n workflow and try again.");}
+ if(!isObj(w)||!Array.isArray(w.nodes))throw Error("Choose a single workflow object with a nodes array, not an array or package.");
+ if(w.nodes.length>MAX_NODES)throw RangeError("Use at most 1,000 nodes.");
+ return w;
+}
+function audit(text){
+ const w=parseWorkflow(text),issues=[],nodes=[],byName=new Map(),byID=new Map(),edges=[],refs=[];
+ const totals={block:0,review:0},omitted={block:0,review:0};let visited=0,links=0,unresolved=0,refCount=0;
+ function issue(severity,code,message,locations=[]){totals[severity]++;if(issues.length<500)issues.push({severity,code,message,locations:[...new Set(locations)].slice(0,12)});else omitted[severity]++;}
+ if(!w.nodes.length)issue("review","EMPTY_WORKFLOW","No nodes found. Verify the export is complete.");
+ w.nodes.forEach((n,i)=>{
+   const pos=i+1;
+   if(!isObj(n)){nodes.push({pos,name:"",disabled:false,note:false});issue("block","INVALID_NODE","Node entry is not an object.",[pos]);return;}
+   const name=nameOK(n.name)?n.name:"",note=n.type==="n8n-nodes-base.stickyNote",disabled=n.disabled===true;
+   nodes.push({pos,name,disabled,note});
+   if(!name)issue("block","MISSING_NAME","Node is missing a usable name.",[pos]);
+   else {const a=byName.get(name)||[];a.push(pos);byName.set(name,a);}
+   if(nameOK(n.id)){const a=byID.get(n.id)||[];a.push(pos);byID.set(n.id,a);}
+   else issue("review","MISSING_ID","Node has no explicit usable ID. Check export compatibility.",[pos]);
+   if(!nameOK(n.type))issue("block","MISSING_TYPE","Node is missing its type.",[pos]);
+   if(n.typeVersion!==undefined&&(typeof n.typeVersion!=="number"||!Number.isFinite(n.typeVersion)||n.typeVersion<=0))issue("review","TYPE_VERSION","Node typeVersion is not a positive number.",[pos]);
+ });
+ for(const list of byName.values())if(list.length>1)issue("block","DUPLICATE_NAME","Multiple nodes share a name; named wiring is ambiguous.",list);
+ for(const list of byID.values())if(list.length>1)issue("block","DUPLICATE_ID","Multiple nodes share the same ID.",list);
+ const con=w.connections;
+ if(!isObj(con))issue("block","CONNECTIONS_SHAPE","Missing or invalid connections object. Verify this is a complete export.");
+ else for(const [source,groups] of Object.entries(con)){
+   const src=byName.get(source)||[];
+   if(src.length!==1)issue("block","SOURCE_REFERENCE","Connection source does not resolve to exactly one node.",src);
+   if(!isObj(groups)){issue("block","GROUP_SHAPE","Connection source has an invalid type-group object.",src);continue;}
+   for(const [kind,outputs] of Object.entries(groups)){
+     if(!Array.isArray(outputs)){issue("block","OUTPUT_SHAPE","Connection type has invalid output slots.",src);continue;}
+     if(outputs.length>MAX_LINKS)throw RangeError("Too many output slots.");
+     for(let output=0;output<outputs.length;output++){
+       const targets=outputs[output];
+       if(targets===null)continue; // n8n can export empty output slots as null.
+       if(!Array.isArray(targets)){issue("block","SLOT_SHAPE","An output slot is not an array or null.",src);continue;}
+       for(const target of targets){
+         if(++links>MAX_LINKS)throw RangeError("Use at most 10,000 connection entries.");
+         if(!isObj(target)||!nameOK(target.node)){issue("block","TARGET_SHAPE","A connection has no usable destination name.",src);continue;}
+         const dest=byName.get(target.node)||[];
+         const positions=[...src,...dest];
+         if(dest.length!==1)issue("block","TARGET_REFERENCE","Connection destination does not resolve to exactly one node.",positions);
+         if(!nameOK(target.type)||!Number.isSafeInteger(target.index)||target.index<0)issue("block","TARGET_SOCKET","Connection destination type or input index is invalid.",positions);
+         else if(target.type!==kind)issue("review","TYPED_SOCKET","Source and destination connection types differ; check socket compatibility in n8n.",positions);
+         if(src.length===1&&dest.length===1)edges.push({from:src[0],to:dest[0]});
+       }
+     }
+   }
+ }
+ // Inspect only parameter values that look like expressions and top-level JS Code node source.
+ function walk(value,node,depth,code=false){
+   if(++visited>MAX_VALUES||depth>50)throw RangeError("Workflow parameters are too complex.");
+   if(typeof value==="string"){
+     if(!code&&!value.startsWith("=")&&!value.includes("{{"))return;
+     const f=extractReferences(value);unresolved+=f.unresolved;
+     if(f.unresolved)issue("review","DYNAMIC_REFERENCE","Potential dynamic, escaped, or unsupported named reference; inspect manually.",[node.pos]);
+     for(const target of f.refs){
+       if(++refCount>MAX_REFS)throw RangeError("Use at most 5,000 named-reference patterns.");
+       const resolved=byName.get(target)||[];
+       refs.push({from:node.pos,to:resolved.length===1?resolved[0]:null,name:target});
+       if(resolved.length!==1)issue("review","NAMED_REFERENCE","Literal node-reference pattern does not resolve uniquely. Inspect the expression or code.",[node.pos,...resolved]);
+       else if(nodes[resolved[0]-1].note)issue("review","NOTE_REFERENCE","Named reference points to a note, not an execution step.",[node.pos,resolved[0]]);
+       else if(nodes[resolved[0]-1].disabled)issue("review","DISABLED_REFERENCE","Named reference points to a disabled node. Check runtime behavior.",[node.pos,resolved[0]]);
+     }
+   }else if(Array.isArray(value)){for(const x of value)walk(x,node,depth+1);}
+   else if(isObj(value)){for(const x of Object.values(value))walk(x,node,depth+1);}
+ }
+ w.nodes.forEach((n,i)=>{
+   if(!isObj(n)||nodes[i].note)return;
+   const p=own(n,"parameters");
+   if(!isObj(p)) {if(p!==undefined)issue("review","PARAMETERS_SHAPE","Node parameters are not an object; check export.",[i+1]);return;}
+   for(const [k,v] of Object.entries(p))walk(v,nodes[i],0,n.type==="n8n-nodes-base.code"&&k==="jsCode");
+   if(n.credentials!==undefined&&!isObj(n.credentials))issue("review","CREDENTIAL_SHAPE","Credential mapping has an unexpected shape. Check in n8n.",[i+1]);
+ });
+ if(isObj(w.pinData)&&Object.keys(w.pinData).length)issue("review","PIN_DATA","Pinned example data exists. Review or remove it before sharing the original export.");
+ else if(w.pinData!==undefined&&w.pinData!==null&&!isObj(w.pinData))issue("review","PIN_SHAPE","Pinned data has an unexpected shape.");
+ return {nodes,edges,refs,summary:{nodes:nodes.length,links,referencePatterns:refCount,unresolvedPatterns:unresolved,block:totals.block,review:totals.review,omitted},issues};
+}
+function renameImpact(audited,pos,newName){
+ if(!Number.isInteger(pos)||pos<1||pos>audited.nodes.length)throw RangeError("Select a node first.");
+ if(!nameOK(newName)||newName.length>256||/[\r\n\x00-\x1f]/.test(newName))throw Error("Use a non-empty proposed name up to 256 characters.");
+ const node=audited.nodes[pos-1];
+ if(!node.name)throw Error("The selected node has no usable original name.");
+ const oldCount=audited.nodes.filter(n=>n.name===node.name).length;
+ if(oldCount!==1)throw Error("Original node name is ambiguous; fix duplicates first.");
+ if(newName===node.name)return {node:pos,unchanged:true,collision:false,connectionEntries:0,referencePatterns:0,affectedNodes:[]};
+ const incoming=audited.edges.filter(e=>e.to===pos),outgoing=audited.edges.filter(e=>e.from===pos);
+ const referencePatterns=audited.refs.filter(r=>r.name===node.name);
+ const collision=audited.nodes.some(n=>n.name===newName&&n.pos!==pos);
+ const uniqueEntries=audited.edges.filter(e=>e.to===pos||e.from===pos).length;
+ return {node:pos,unchanged:false,collision,connectionEntries:uniqueEntries,incomingEntries:incoming.length,outgoingEntries:outgoing.length,referencePatterns:referencePatterns.length,affectedNodes:[...new Set([...incoming.map(e=>e.from),...outgoing.map(e=>e.to),...referencePatterns.map(r=>r.from)])].sort((a,b)=>a-b)};
+}
+function publicResult(a){return {summary:a.summary,issues:a.issues};}
+function markdown(a,rename=null){
+ const s=a.summary;
+ return ["# n8n Workflow Doctor — preflight","",`Nodes: ${s.nodes} · Connection entries: ${s.links} · Literal reference patterns: ${s.referencePatterns}`,`Structural blockers: ${s.block} · Review signals: ${s.review} · Unsupported/dynamic patterns: ${s.unresolvedPatterns}`,"",
+ ...a.issues.map(x=>"- ["+x.severity.toUpperCase()+"] "+x.code+": "+x.message+(x.locations.length?" (nodes "+x.locations.map(i=>"#"+i).join(", ")+")":"")),
+ ...(s.omitted.block||s.omitted.review?["","Additional issues omitted: "+s.omitted.block+" block, "+s.omitted.review+" review."]:[]),
+ ...(rename?["","## Rename preview (no edits applied)","Selected node: #"+rename.node,"Same name: "+(rename.unchanged?"yes":"no"),"Name collision: "+(rename.collision?"yes":"no"),"Resolved connection entries affected: "+rename.connectionEntries,"Literal reference patterns affected: "+rename.referencePatterns,"Affected node positions: "+rename.affectedNodes.map(i=>"#"+i).join(", ")]:[]),
+ "","Node positions are one-based export order. Review patterns manually; no expression execution, node schema validation, credential check, edits, or n8n import/run performed. No raw names or parameter values included. Review report before sharing."].join("\n")+"\n";
+}
+
+const demo={"name":"Synthetic broken flow","nodes":[{"id":"demo-start","name":"Manual Start","type":"n8n-nodes-base.manualTrigger","typeVersion":1,"position":[0,0],"parameters":{}},{"id":"demo-extract","name":"Extract Fields","type":"n8n-nodes-base.set","typeVersion":3.4,"position":[240,0],"parameters":{"assignments":{"assignments":[{"name":"label","value":"={{ $('Manual Start').first().json.label }}"}]}}},{"id":"demo-review","name":"Send Preview","type":"n8n-nodes-base.set","typeVersion":3.4,"position":[480,0],"parameters":{"assignments":{"assignments":[{"name":"label","value":"={{ $('Old Extract Name').first().json.label }}"},{"name":"good","value":"={{ $('Extract Fields').first().json.label }}"}]}}},{"id":"demo-disabled","name":"Disabled Step","type":"n8n-nodes-base.noOp","typeVersion":1,"position":[240,240],"disabled":true,"parameters":{}},{"id":"demo-code","name":"Review Code","type":"n8n-nodes-base.code","typeVersion":2,"position":[720,0],"parameters":{"jsCode":"const row = $('Disabled Step').first(); return [{json:{}}];"}}],"connections":{"Manual Start":{"main":[[{"node":"Extract Fields","type":"main","index":0}]]},"Extract Fields":{"main":[[{"node":"Send Preview","type":"main","index":0},{"node":"Removed Node","type":"main","index":0}]]},"Send Preview":{"main":[[{"node":"Review Code","type":"main","index":0}]]}},"active":false,"settings":{}};
+const $=id=>document.getElementById(id);
+let current=null,preview=null,revision=0;
+const make=(tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e};
+const nameFor=pos=>"#"+pos+($("showNames").checked&&current?.nodes[pos-1]?.name?" · "+current.nodes[pos-1].name:"");
+function reset(){revision++;current=null;preview=null;for(const id of ["nodes","links","block","review"])$(id).textContent="0";$("issues").replaceChildren();$("copy").disabled=$("download").disabled=$("rename").disabled=$("nodeSelect").disabled=$("newName").disabled=$("forgetRename").disabled=true;$("nodeSelect").replaceChildren(make("option","Run preflight first"));$("newName").value="";$("impact").textContent="Run a preflight to populate nodes.";$("state").textContent="Export changed. Run preflight again.";$("error").textContent=$("copyState").textContent="";}
+function render(){if(!current)return;const s=current.summary;for(const id of ["nodes","links","block","review"])$(id).textContent=s[id].toLocaleString("en-US");$("state").textContent=s.referencePatterns+" literal reference pattern(s) · "+s.unresolvedPatterns+" unresolved pattern(s)."+(s.omitted.block||s.omitted.review?" "+(s.omitted.block+s.omitted.review)+" additional issues omitted.":"");
+ $("issues").replaceChildren();const list=current.issues.filter(i=>$("filter").value==="all"||$("filter").value===i.severity);
+ if(!list.length)$("issues").append(make("p","No findings in this filter. This is not an execution or import certificate.","muted small"));
+ for(const x of list){const article=make("article","","issue"),row=make("div","","row"),label=make("span",x.severity==="block"?"BLOCK":"REVIEW","tag "+(x.severity==="block"?"bad":"accent"));row.append(make("h3",x.code.replaceAll("_"," ").toLowerCase()),label);article.append(row,make("p",x.message));if(x.locations.length)article.append(make("p",x.locations.map(nameFor).join(" · "),"nodes"));$("issues").append(article);}
+ const old=$("nodeSelect").value;$("nodeSelect").replaceChildren();const placeholder=make("option","Choose a node");placeholder.value="";$("nodeSelect").append(placeholder);for(const n of current.nodes){const o=make("option",nameFor(n.pos)+(n.note?" · note":n.disabled?" · disabled":""));o.value=String(n.pos);$("nodeSelect").append(o);}if(old&&current.nodes.some(n=>String(n.pos)===old))$("nodeSelect").value=old;else $("nodeSelect").value="";
+ $("copy").disabled=$("download").disabled=false;$("nodeSelect").disabled=$("newName").disabled=$("rename").disabled=!current.nodes.length;
+ if(preview)drawImpact();}
+function run(){reset();try{current=audit($("input").value);render();$("impact").textContent="Choose a node and a proposed name.";}catch(e){$("error").textContent=e.message;$("state").textContent="Preflight could not run. Check the export.";}}
+function clearImpact(){preview=null;$("forgetRename").disabled=true;$("impact").textContent="Choose a node and a proposed name.";}
+function drawImpact(){if(!preview)return;const p=preview;$("impact").textContent=p.unchanged?"The proposed name is unchanged.":(p.collision?"Name already used. Resolve the collision first. ":"No exact name collision found. ")+p.connectionEntries+" resolved connection entr"+(p.connectionEntries===1?"y":"ies")+" · "+p.referencePatterns+" literal reference pattern(s) · affected positions: "+(p.affectedNodes.map(nameFor).join(", ")||"none")+". This is a preview only; unresolved patterns and dynamic code may require further review.";}
+$("input").addEventListener("input",reset);$("run").onclick=run;$("demo").onclick=()=>{$("input").value=JSON.stringify(demo,null,2);run()};$("clear").onclick=()=>{$("input").value="";reset();$("input").focus()};
+$("filter").addEventListener("change",render);$("showNames").addEventListener("change",render);$("load").onclick=()=>$("file").click();$("file").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;const ticket=++revision;try{if(f.size>MAX_BYTES)throw Error("Use a JSON file up to 2 MiB.");const s=await f.text();if(ticket!==revision)return;$("input").value=s;run()}catch(err){if(ticket===revision)$("error").textContent=err.message;}};
+$("nodeSelect").addEventListener("change",clearImpact);$("newName").addEventListener("input",clearImpact);$("rename").onclick=()=>{clearImpact();if(!current)return;try{preview=renameImpact(current,Number($("nodeSelect").value),$("newName").value);$("forgetRename").disabled=false;drawImpact();}catch(e){$("impact").textContent=e.message;}};$("forgetRename").onclick=clearImpact;
+$("copy").onclick=async()=>{if(!current)return;try{await navigator.clipboard.writeText(markdown(current,preview));$("copyState").textContent="Report copied."}catch{$("copyState").textContent="Clipboard unavailable. Use Download .md."}};$("download").onclick=()=>{if(!current)return;const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([markdown(current,preview)],{type:"text/markdown;charset=utf-8"}));a.download="workflow-doctor-report.md";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+$("input").value=JSON.stringify(demo,null,2);run();
+</script></body></html>
